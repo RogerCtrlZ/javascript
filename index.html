@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Retro City Chase</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+
+body{
+background:#1a1a1a;
+color:white;
+font-family:Arial,sans-serif;
+overflow:hidden;
+}
+
+#gameContainer{
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+height:100vh;
+}
+
+canvas{
+background:#2b2b2b;
+border:4px solid orange;
+box-shadow:0 0 25px orange;
+}
+
+.hud{
+display:flex;
+gap:20px;
+margin-bottom:10px;
+font-size:20px;
+font-weight:bold;
+color:#ffb347;
+}
+
+#message{
+margin-top:15px;
+font-size:24px;
+color:#ffd700;
+}
+
+</style>
+</head>
+<body>
+
+<div id="gameContainer">
+
+<div class="hud">
+<div>Puntos: <span id="score">0</span></div>
+<div>Vidas: <span id="lives">3</span></div>
+</div>
+
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+
+<div id="message">
+Recolecta todas las monedas 🪙
+</div>
+
+</div>
+
+<script>
+
+/* ===========================
+   CONFIGURACIÓN DEL JUEGO
+=========================== */
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const scoreText = document.getElementById("score");
+const livesText = document.getElementById("lives");
+const message = document.getElementById("message");
+
+let score = 0;
+let lives = 3;
+let gameOver = false;
+
+/* ===========================
+   JUGADOR
+=========================== */
+
+const player = {
+x:100,
+y:100,
+size:20,
+speed:4,
+color:"#00ff88"
+};
+
+const keys = {};
+
+/* ===========================
+   MONEDAS
+=========================== */
+
+let coins = [];
+
+for(let i=0;i<20;i++){
+coins.push({
+x:Math.random()*760+20,
+y:Math.random()*460+20,
+size:8
+});
+}
+
+/* ===========================
+   ENEMIGOS
+=========================== */
+
+let enemies = [
+{
+x:700,
+y:100,
+size:20,
+speed:1.5
+},
+{
+x:650,
+y:400,
+size:20,
+speed:1.8
+}
+];
+
+/* ===========================
+   CONTROLES
+=========================== */
+
+document.addEventListener("keydown",(e)=>{
+keys[e.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup",(e)=>{
+keys[e.key.toLowerCase()] = false;
+});
+
+/* ===========================
+   MOVIMIENTO
+=========================== */
+
+function movePlayer(){
+
+if(keys["w"] || keys["arrowup"])
+player.y -= player.speed;
+
+if(keys["s"] || keys["arrowdown"])
+player.y += player.speed;
+
+if(keys["a"] || keys["arrowleft"])
+player.x -= player.speed;
+
+if(keys["d"] || keys["arrowright"])
+player.x += player.speed;
+
+player.x = Math.max(0,Math.min(canvas.width-player.size,player.x));
+player.y = Math.max(0,Math.min(canvas.height-player.size,player.y));
+
+}
+
+/* ===========================
+   IA ENEMIGOS
+=========================== */
+
+function moveEnemies(){
+
+enemies.forEach(enemy=>{
+
+let dx = player.x - enemy.x;
+let dy = player.y - enemy.y;
+
+let distance = Math.sqrt(dx*dx + dy*dy);
+
+enemy.x += (dx/distance) * enemy.speed;
+enemy.y += (dy/distance) * enemy.speed;
+
+});
+
+}
+
+/* ===========================
+   COLISIONES
+=========================== */
+
+function checkCoinCollision(){
+
+coins = coins.filter(coin=>{
+
+let dx = player.x - coin.x;
+let dy = player.y - coin.y;
+
+let dist = Math.sqrt(dx*dx + dy*dy);
+
+if(dist < player.size){
+
+score += 10;
+scoreText.textContent = score;
+
+return false;
+}
+
+return true;
+
+});
+
+if(coins.length === 0){
+
+message.innerHTML = "🏆 ¡GANASTE!";
+
+gameOver = true;
+
+}
+
+}
+
+function checkEnemyCollision(){
+
+enemies.forEach(enemy=>{
+
+let dx = player.x - enemy.x;
+let dy = player.y - enemy.y;
+
+let dist = Math.sqrt(dx*dx + dy*dy);
+
+if(dist < player.size){
+
+lives--;
+
+livesText.textContent = lives;
+
+player.x = 100;
+player.y = 100;
+
+if(lives <= 0){
+
+message.innerHTML = "💀 GAME OVER";
+
+gameOver = true;
+
+}
+
+}
+
+});
+
+}
+
+/* ===========================
+   DIBUJAR MAPA
+=========================== */
+
+function drawCity(){
+
+ctx.fillStyle="#3c3c3c";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+for(let i=0;i<canvas.width;i+=80){
+
+ctx.fillStyle="#444";
+ctx.fillRect(i,0,10,canvas.height);
+
+}
+
+for(let i=0;i<canvas.height;i+=80){
+
+ctx.fillRect(0,i,canvas.width,10);
+
+}
+
+}
+
+/* ===========================
+   DIBUJAR JUGADOR
+=========================== */
+
+function drawPlayer(){
+
+ctx.fillStyle = player.color;
+
+ctx.fillRect(
+player.x,
+player.y,
+player.size,
+player.size
+);
+
+}
+
+/* ===========================
+   DIBUJAR MONEDAS
+=========================== */
+
+function drawCoins(){
+
+coins.forEach(coin=>{
+
+ctx.beginPath();
+ctx.fillStyle="gold";
+ctx.arc(
+coin.x,
+coin.y,
+coin.size,
+0,
+Math.PI*2
+);
+ctx.fill();
+
+});
+
+}
+
+/* ===========================
+   DIBUJAR ENEMIGOS
+=========================== */
+
+function drawEnemies(){
+
+enemies.forEach(enemy=>{
+
+ctx.fillStyle="red";
+
+ctx.fillRect(
+enemy.x,
+enemy.y,
+enemy.size,
+enemy.size
+);
+
+});
+
+}
+
+/* ===========================
+   LOOP PRINCIPAL
+=========================== */
+
+function gameLoop(){
+
+if(gameOver){
+
+ctx.fillStyle="rgba(0,0,0,0.5)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="white";
+ctx.font="50px Arial";
+ctx.fillText(
+"Fin del Juego",
+250,
+250
+);
+
+return;
+}
+
+movePlayer();
+moveEnemies();
+
+checkCoinCollision();
+checkEnemyCollision();
+
+drawCity();
+drawCoins();
+drawEnemies();
+drawPlayer();
+
+requestAnimationFrame(gameLoop);
+
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
